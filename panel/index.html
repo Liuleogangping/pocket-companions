@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pocket Companions</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<header>
+ <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a9 9 0 0 1-11-12 9 9 0 1 0 11 12Z"/><path d="M16 3v6m-3-3h6m2 3v3m-1.5-1.5h3"/></svg>
+ <h1 data-t="灯下小屋|Lantern room"></h1>
+ <button id="pause" class="icon" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+ <button id="options" class="icon" aria-controls="prefs" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h2m4 0h10"/><circle cx="12" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+</header>
+<section id="stage">
+ <canvas id="room" width="640" height="436" tabindex="0"></canvas>
+ <span id="loading" data-t="点灯中…|Lighting the lanterns…"></span>
+</section>
+<div class="rail"><span></span><i></i><i></i><input id="camera" type="range" min="0" max="1000" value="500"></div>
+<div class="actions">
+ <button id="call" data-t="召回|Call back"></button>
+ <button id="play" data-t="打闹|Play"></button>
+ <button id="hop" data-t="一起跳|Jump"></button>
+</div>
+<section class="roster">
+ <article><button class="select"><canvas width="96" height="96"></canvas><span><b data-t="小白龙|Lumi"></b><small></small></span></button><span class="state"></span><button class="rest"></button></article>
+ <article><button class="select"><canvas width="96" height="96"></canvas><span><b data-t="猫娘|Mimi"></b><small></small></span></button><span class="state"></span><button class="rest"></button></article>
+</section>
+<p id="info" role="status"></p>
+<section id="prefs" hidden>
+ <h2 data-t="小屋设置|Room settings"></h2>
+ <label><span data-t="小白龙跟随|Lumi follows"></span><select id="agent0"></select></label>
+ <label><span data-t="猫娘跟随|Mimi follows"></span><select id="agent1"></select></label>
+ <label><span data-t="面板闲置后睡觉|Panel idle sleep"></span><select id="sleep"></select></label>
+ <label><span data-t="自动互动|Auto play"></span><select id="frequency"></select></label>
+ <label><span data-t="宠物大小|Pet size"></span><input id="size" type="range" min="65" max="112" value="100"></label>
+ <label><span data-t="界面语言|Language"></span><select id="language"><option value="zh">简体中文</option><option value="en">English</option></select></label>
+  <div class="artpicker">
+  <label><span data-t="小白龙皮肤|Lumi skin"></span><input type="file" accept="image/png,image/webp" data-art="lumi"></label>
+  <label><span data-t="猫娘皮肤|Mimi skin"></span><input type="file" accept="image/png,image/webp" data-art="gemini"></label>
+  <label><span data-t="房间背景|Backdrop"></span><input type="file" accept="image/png,image/webp,image/jpeg" data-art="room"></label>
+  <small data-t="皮肤需 1536 × 2288 动作表，背景推荐 848 × 313。|Skins need a 1536 × 2288 atlas. Room: 848 × 313."></small>
+ </div>
+ <button id="reset" data-t="恢复默认设置|Restore defaults"></button>
+</section>
+<details><summary data-t="操作指南|How to play"></summary>
+ <p data-t="点一下宠物挥手，再点地面让她散步。按住宠物就能拎起来。|Tap a pet, then the floor to walk. Drag to pick her up."></p>
+ <p data-t="拖动背景、滚轮或方向键平移视角。点击头像可以选中她，召回会让空闲宠物走到眼前。|Drag the room, scroll or use arrow keys to pan. Select a portrait, or call idle pets into view."></p>
+ <p data-t="助手工作时，绑定的宠物会思考。休息由你手动开启，另一只会在床边安慰她。|Pets think while their agent works. Set one to rest manually for a bedside visit."></p>
+</details>
+<footer><span id="connection"></span><span>v1.0.0</span></footer>
+</main>
+<script src="art/timing.js"></script>
+<script src="app.js"></script>
+</body></html>

@@ -1,0 +1,57 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#17171f;--surface:#24232e;--ink:#f7edef;--muted:#b6adbf;--line:#393744;--gold:#ffcf91;--accent:#44342c;--mint:#9ae1cf}
+:root.light{color-scheme:light;--base:#faf7f2;--surface:#fffcfa;--ink:#372c31;--muted:#715f67;--line:#e6dcd5;--gold:#8a491a;--accent:#ffebcf;--mint:#216354}
+body{margin:0;background:var(--base);color:var(--ink);font:13px/1.5 system-ui,"Microsoft YaHei",sans-serif;user-select:none}
+main{max-width:570px;padding:0 12px 12px;margin:auto}
+header,footer,.actions,article,.select,label,.icon{display:flex;align-items:center}
+header{height:52px;gap:6px}
+h1{font-size:15px;letter-spacing:.03em;margin:0 auto 0 2px}
+h2{font-size:13px;color:var(--gold);margin:0 0 9px}
+.moon{width:21px;color:var(--gold)}
+button,select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;cursor:pointer;padding:6px 9px}
+button:disabled{opacity:.42;cursor:default}
+button:hover:enabled,button[aria-pressed=true],button[aria-expanded=true]{color:var(--gold);background:var(--accent);border-color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.icon{padding:5px;border-color:transparent;background:none;justify-content:center;color:var(--muted)}
+.icon svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stage{position:relative;overflow:hidden;border-radius:13px;background:#372535;box-shadow:0 7px 25px #130a1a33}
+#stage:after{content:"";position:absolute;inset:0;border:1px solid #ffd79861;border-radius:inherit;pointer-events:none}
+#room{width:100%;display:block;touch-action:none;cursor:grab}
+#room:focus-visible{outline-offset:-2px}
+#loading{position:absolute;top:44%;width:100%;text-align:center;color:#ffddbd;pointer-events:none}
+.rail{height:24px;position:relative;display:flex;align-items:center}
+.rail:before,.rail span{height:4px;content:"";width:100%;background:var(--line);border-radius:8px;position:absolute}
+.rail span{background:var(--muted);opacity:.55}
+.rail i{width:8px;height:8px;background:#ffc6ed;border:1px solid #482642;border-radius:50%;position:absolute;margin-left:-4px}
+.rail i+i{background:#96eaff}
+.rail input{opacity:0;position:relative;width:100%;height:100%;margin:0;cursor:ew-resize}
+.rail:focus-within span{background:var(--gold)}
+.actions{gap:6px;margin-bottom:12px}
+.actions button{flex:1;padding:7px 1px;font-weight:550}
+.actions button:first-child{color:var(--gold);background:var(--accent)}
+article{gap:7px;padding:8px 0;border-top:1px solid var(--line)}
+article:last-child{border-bottom:1px solid var(--line)}
+.select{gap:8px;flex:1;text-align:left;background:none;border-color:transparent;padding:2px;min-width:0}
+.select span{min-width:0}
+.select canvas{display:block;width:40px;height:40px;border-radius:12px;background:#4a3651;flex-shrink:0}
+article+article .select canvas{background:#313958}
+small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:11px}
+.state,.rest,footer{font-size:11px}
+.state{color:var(--muted)}
+.state[data-state=thinking]{color:var(--mint)}
+.state[data-state=bed]{color:var(--gold)}
+.rest{padding:4px 7px}
+#info,details,footer{color:var(--muted)}
+#info{font-size:12px;margin:12px 0;min-height:18px}
+details{border-top:1px solid var(--line);line-height:1.75;font-size:12px;padding:10px 0}
+summary{cursor:pointer}
+details p{margin:5px 0}
+footer{justify-content:space-between;gap:6px}
+#connection:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin:0 6px 1px 1px}
+#connection.live:before{color:var(--mint)}
+#prefs{background:var(--surface);border-radius:12px;padding:12px;margin:0 0 10px}
+label{justify-content:space-between;gap:6px;font-size:12px;margin:6px 0}
+select,#size{width:49%;min-width:0;padding:4px;accent-color:var(--gold)}
+#reset{color:var(--gold);font-size:12px;width:100%;margin-top:7px}
+@media(max-width:290px){main{padding:0 6px 6px}.select{gap:4px}.select canvas{width:30px;height:30px}.state{font-size:10px}article{gap:3px}.rest{padding:4px}body{font-size:12px}}
+.artpicker{margin:12px 0}.artpicker input{width:49%;font-size:10px}.artpicker small{white-space:normal}
