@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "pocket-companions",
   "name": "Pocket Companions",
-  "version": "1.0.0",
-  "description": "Two pixel companions for your sidebar. Watch them explore a lantern-lit room, follow agent activity and care for each other.",
+  "version": "1.1.0",
+  "description": "Lumi and Mimi roam a lantern-lit room in your sidebar. They think while agents work, flag requests for input and celebrate completed tasks.",
   "engines": {
     "orca": ">=1.4.291"
   },
@@ -22,6 +22,9 @@
   "capabilities": [
     {
       "kind": "agent:read"
+    },
+    {
+      "kind": "workspace:read"
     }
   ],
   "license": "LicenseRef-Pocket-Companions",
@@ -32,7 +35,7 @@
   "screenshots": [
     {
       "path": "preview/scenes.png",
-      "alt": "A wave, a friendly duel and a bedside visit in Pocket Companions"
+      "alt": "Lumi and Mimi ask for input, celebrate a finished task and visit a resting friend."
     }
   ]
 }

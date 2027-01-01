@@ -55,3 +55,6 @@ select,#size{width:49%;min-width:0;padding:4px;accent-color:var(--gold)}
 #reset{color:var(--gold);font-size:12px;width:100%;margin-top:7px}
 @media(max-width:290px){main{padding:0 6px 6px}.select{gap:4px}.select canvas{width:30px;height:30px}.state{font-size:10px}article{gap:3px}.rest{padding:4px}body{font-size:12px}}
 .artpicker{margin:12px 0}.artpicker input{width:49%;font-size:10px}.artpicker small{white-space:normal}
+
+.state[data-state=waiting]{color:var(--gold);font-weight:650}
+.state[data-state=finished]{color:var(--mint);font-weight:650}

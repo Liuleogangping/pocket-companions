@@ -1,5 +1,5 @@
 'use strict';
-// A single local scene. Only the two host calls at the end use Orca's bridge.
+// A single local scene. Agent state and focus events are handled below.
 const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)]
 const host = window.orca
 const canvas = $('#room'), ctx = canvas.getContext('2d')
@@ -18,14 +18,15 @@ const agents = {codex:'Codex',antigravity:'Antigravity',gemini:'Gemini CLI',clau
 let camera=cfg.camera*limit, scale=.78*cfg.size/100, paused=false, loaded=false, selected=-1, selectEnd=0
 let now=0, activity=0, nextEvent=17500, event=null, pointer=null, noticeUntil=0, connected=false
 const companions = all('article').map((el,i)=>({i,el,id:i?'gemini':'lumi',x:lengthX/2+(i?47:-47),goal:null,
-  rest:cfg.bed[i],work:false,wave:0,velocity:0,dist:0,dir:1,step:0,bob:0,tilt:0,depth:0,
+  rest:cfg.bed[i],work:false,ask:false,party:0,wave:0,velocity:0,dist:0,dir:1,step:0,bob:0,tilt:0,depth:0,
   next:2000+i*860,skin:null,dx:0,dy:0,heading:0,turn:0,custom:false}))
 const atlas={}, names=['lumi','gemini','nap','rest','play','duel','hand','room']
 const defaultHint='点头像选中伙伴，再点地面让她走过去。|Pick a portrait, then tap the floor to walk.'
 function note(s,ms=3500){$('#info').textContent=t(s);noticeUntil=now+ms}
 function wake(){activity=now}
-function sleeping(p){return !p.rest&&!p.work&&cfg.sleep>0&&now-activity>cfg.sleep*60000}
-function locked(p){return p.rest||p.work||sleeping(p)}
+function busy(p){return p.work||p.ask||p.party>now}
+function sleeping(p){return !p.rest&&!busy(p)&&cfg.sleep>0&&now-activity>cfg.sleep*60000}
+function locked(p){return p.rest||busy(p)||sleeping(p)}
 function home(i){return camera+W/2+(i?60:-60)*scale}
 function position(value){return clamp(value,60*scale,lengthX-60*scale)}
 function schedule(){
@@ -52,6 +53,8 @@ function inspect(p){
   if(p.rest)key='bed'
   else if(pointer?.pet===p&&pointer.moved)key='drag'
   else if(event?.started&&event.kind==='care')key='care'
+  else if(p.ask)key='waiting'
+  else if(p.party>now)key='finished'
   else if(p.work)key='thinking'
   else if(sleeping(p))key='sleep'
   else if(event?.started)key='play'
@@ -59,7 +62,7 @@ function inspect(p){
   else if(p.velocity>0)key='walk'
   return key
 }
-const labels={idle:'悠闲|Idle',walk:'散步|Walking',wave:'挥手|Waving',bed:'卧床|In bed',thinking:'思考中|Thinking',sleep:'午睡|Asleep',drag:'拎起|Held',play:'玩耍|Playing',care:'探望|Visiting'}
+const labels={waiting:'等你确认|Needs input',finished:'完成啦|Done!',idle:'悠闲|Idle',walk:'散步|Walking',wave:'挥手|Waving',bed:'卧床|In bed',thinking:'思考中|Thinking',sleep:'午睡|Asleep',drag:'拎起|Held',play:'玩耍|Playing',care:'探望|Visiting'}
 function status(){
   for(const p of companions){
     const state=p.el.querySelector('.state'),key=inspect(p)
@@ -74,9 +77,9 @@ function status(){
     const pin=all('.rail i')[p.i];pin.style.left=(100*p.x/lengthX)+'%'
   }
   const inBed=companions.filter(p=>p.rest).length
-  $('#play').disabled=paused||inBed===2||(!inBed&&companions.some(p=>p.work))
+  $('#play').disabled=paused||inBed===2||companions.some(p=>!p.rest&&busy(p))
   $('#play').textContent=t(inBed?'探望|Visit':companions.some(p=>p.custom)?'挥手|Wave':'打闹|Play')
-  $('#hop').disabled=paused||!!inBed||companions.some(p=>p.work)
+  $('#hop').disabled=paused||!!inBed||companions.some(busy)
   $('#call').disabled=paused
   $('#connection').textContent=t(connected?'已连接当前工作区|Workspace connected':'离线陪伴模式|Companion mode')
   $('#connection').classList.toggle('live',connected)
@@ -99,7 +102,7 @@ function localize(){
   note(defaultHint,0);status()
 }
 function setRest(p){
-  cancel();selected=-1;p.rest=!p.rest;cfg.bed[p.i]=p.rest;save()
+  cancel();selected=-1;p.party=0;p.rest=!p.rest;cfg.bed[p.i]=p.rest;save()
   for(const q of companions){q.goal=null;q.velocity=0;q.wave=0;q.next=now+2400}
   if(p.rest){
     p.x=home(p.i)
@@ -122,7 +125,7 @@ function send(x){
 function start(kind){
   if(!loaded||paused||pointer)return
   const patients=companions.filter(p=>p.rest)
-  if(patients.length===2||(!patients.length&&companions.some(locked))||companions.some(sleeping)){schedule();return}
+  if(patients.length===2||companions.some(p=>!p.rest&&busy(p))||(!patients.length&&companions.some(locked))||companions.some(sleeping)){schedule();return}
   cancel();selected=-1
   const patient=patients[0]
   if(patient)kind='care'
@@ -196,6 +199,35 @@ function shadow(x,y,alpha){
   ellipse(x,y,14*scale,2.4*scale,'#210f2548');ctx.restore()
 }
 const arc=x=>x>=1||x<=0?0:4*x*(1-x)
+// Pixel speech placard and two short bursts of confetti, in pet-local coordinates.
+function signal(p){
+  if(p.ask){
+    const y=-148+Math.round(2*Math.sin(now/290))
+    const rect=(x,dy,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y+dy,w,h)}
+    const rim='#563343',paper='#ffe8ae'
+    rect(-4,20,8,7,rim);rect(-2,21,4,4,paper)
+    rect(-19,3,38,16,rim);rect(-16,0,32,22,rim)
+    rect(-16,4,32,14,paper);rect(-14,2,28,18,paper)
+    rect(-13,3,26,2,'#fff9dc')
+    rect(-2,5,4,8,'#9b4134');rect(-2,15,4,3,'#9b4134')
+    for(const side of [-1,1]){
+      rect(side*24-1,4,3,6,paper);rect(side*27-1,12,4,3,paper)
+    }
+  }else if(p.party>now){
+    const u=(2100-p.party+now)/2100
+    ctx.save();ctx.globalAlpha*=Math.min(1,(1-u)*5)
+    for(let i=0;i<14;i++){
+      const v=clamp((u-(i%3)*.06)*1.24,0,1)
+      if(!v||v===1)continue
+      const x=(i%2?1:-1)*(17+v*(21+(i*19)%36)),y=-87-(37+i%4*7)*arc(v)+30*v
+      ctx.fillStyle=['#fff2a5','#ff9dbc','#b4fff2','#e1b4ff'][i%4]
+      ctx.fillRect(Math.round(x)-2,Math.round(y)-2,5,5)
+      if(i%3===0){ctx.fillRect(x-5,y-1,11,2);ctx.fillRect(x-1,y-5,2,11)}
+    }
+    ctx.restore()
+  }
+}
+
 function drawPet(p,elapsed){
   let x=p.x-camera,y=floor+p.depth,tilt=p.tilt,bob=p.bob,zoom=scale
   const rest=p.rest,nap=sleeping(p)
@@ -204,6 +236,12 @@ function drawPet(p,elapsed){
   if(drag){x=pointer.x+pointer.dx;y=pointer.y+pointer.dy;row=pointer.dir;col=frame(row,now-pointer.start)}
   else if(p.wave>now){row=3;col=frame(3,700-p.wave+now)}
   else if(p.velocity>0){row=p.dir>0?9:10;col=4}
+  else if(p.ask){row=3;col=frame(3,now*.6)}
+  else if(p.party>now){
+    const ms=2100-p.party+now
+    bob=18*arc(ms/540)+11*arc((ms-560)/480)
+    row=bob>0?4:3;col=bob>0?2:frame(3,ms)
+  }
   else if(p.work){row=7;col=frame(7,now)}
   if(event?.started&&event.kind==='jump'){
     const one=arc((elapsed-(p.i?670:100))/540),two=arc((elapsed-1370)/560)
@@ -226,7 +264,7 @@ function drawPet(p,elapsed){
   }
   if(rest&&!p.custom){
     const lift=Math.round(8-8*Math.cos(now*.00245+p.i*1.6))
-    tile(atlas.rest,p.i*17+lift,6,240,260,-60,-122,120,130)
+    tile(atlas.rest,p.i*17+lift,6,240,180,-60,-84,120,90)
   }else if(nap||rest){
     const b=1+.025*Math.sin(now/620+p.i*2)
     ctx.fillStyle='#fff5cb';ctx.font='bold 15px system-ui';ctx.shadowColor='#252035';ctx.shadowBlur=3
@@ -234,7 +272,11 @@ function drawPet(p,elapsed){
     ctx.scale(1,b)
     if(p.custom)tile(p.skin,2,8,192,208,-60,-119,120,130)
     else tile(atlas.nap,p.i,2,120,130,-60,-122,120,130)
-  }else tile(p.skin,row*8+col,8,192,208,-60,-122,120,130)
+  }else{
+    const index=row*8+col
+    tile(p.skin,p.custom?index:tiles[p.id][index],8,192,208,-60,-122,120,130)
+    if(!drag)signal(p)
+  }
   ctx.restore()
 }
 function paint(){
@@ -256,14 +298,15 @@ function paint(){
   if(mix){
     const ends=clipEnds[event.clip],index=ends.findIndex(end=>end>ms-280)
     ctx.save();ctx.globalAlpha=mix;ctx.translate(event.center-camera,floor);ctx.scale(-scale,scale)
-    tile(event.clip?atlas.duel:atlas.play,index<0?ends.length-1:index,10,240,120,-120,-97,240,120)
+    const key=event.clip?'duel':'play'
+    tile(atlas[key],tiles[key][index<0?ends.length-1:index],10,240,120,-120,-97,240,120)
     ctx.restore()
   }
   if(event?.kind==='care'&&ms>1100&&ms<3450){
     ctx.save();ctx.translate(event.center-camera,floor);ctx.scale(scale,scale)
     if(!event.patient.i){ctx.translate(-4,0);ctx.scale(-1,1)}
     if(event.patient.custom)ctx.translate(0,-43)
-    tile(atlas.hand,Math.round((ms-1100)/2350*60),8,480,260,-120,-122,240,130)
+    tile(atlas.hand,Math.round((ms-1100)/2350*60),8,108,112,13,-112,54,56)
     ctx.restore()
   }
 }
@@ -321,7 +364,7 @@ $('#call').onclick=()=>{
 $('#play').onclick=()=>start('play')
 $('#hop').onclick=()=>start('jump')
 $('#pause').onclick=()=>{
-  paused=!paused;pointer=null
+  paused=!paused;pointer=null;if(!paused){last=performance.now();resume()}
   $('#pause').setAttribute('aria-pressed',String(paused))
   $('#pause path').setAttribute('d',paused?'M7 5L19 12 7 19Z':'M8 5v14M16 5v14')
   localize();if(paused)note('动画已暂停。|Animation paused.')
@@ -334,6 +377,7 @@ $('#options').onclick=()=>{
 for(const id of ['sleep','frequency','agent0','agent1','language','size']){
   $('#'+id).onchange=e=>{
     cfg[id]=['sleep','frequency','size'].includes(id)?Number(e.target.value):e.target.value
+    if(id.startsWith('agent'))resetTracking()
     if(id==='language')localize()
     if(id==='size'){scale=.78*cfg.size/100;companions.forEach(p=>{p.x=position(p.x);if(p.goal!=null)p.goal=position(p.goal)})}
     cancel();save();refresh();paint()
@@ -389,41 +433,117 @@ for(const input of all('input[type=file]')){
 }
 $('#reset').onclick=async()=>{
   if(!loaded)return
-  cfg={...defaults,bed:[false,false]};scale=.78;cancel();adjustCamera(limit/2)
+  cfg={...defaults,bed:[false,false]};scale=.78;resetTracking();cancel();adjustCamera(limit/2)
   for(const p of companions){p.rest=false;p.x=home(p.i)}
   for(const k of ['lumi','gemini','room']){
     await replaceArt(k,null,false);try{await shelf(k,null)}catch{}
   }
   save();localize();refresh();paint()
 }
-let generation=0
+// Keep only transient ids and states from the focused workspace.
+let generation=0, workspace, timer, poll, previous=new Map()
+const failed=new Set()
+let anonymous=new Map(),skipAnonymous=false
+// Some native chat agents expose neither a session nor a terminal id.
+// Compare counts by kind so a reordered list cannot create a celebration.
+function anonymousCompletions(list,completed){
+  const next=new Map()
+  for(const a of list){
+    if(a.id||!a.agent)continue
+    const counts=next.get(a.agent)||{total:0,done:0}
+    counts.total++
+    if(a.state==='done')counts.done++
+    next.set(a.agent,counts)
+  }
+  for(const [agent,value] of next){
+    const old=anonymous.get(agent)
+    if(!skipAnonymous&&old?.total===value.total&&value.done>old.done)completed.push({agent})
+  }
+  anonymous=next;skipAnonymous=false
+}
+function matches(who,agent){
+  return who!=='off'&&(who==='all'||agent===who||agent.startsWith(who+'-')||(who==='antigravity'&&agent==='agy'))
+}
+function resetTracking(){
+  generation++;previous.clear();failed.clear();anonymous.clear();skipAnonymous=false
+  for(const p of companions){p.work=false;p.ask=false;p.party=0}
+}
+function keyFor(a){return a.terminalId||a.sessionId||null}
 async function refresh(){
+  if(document.hidden)return
   const rev=++generation
-  let active=[]
+  let list=[]
   try{
     if(host?.host?.has('agents.list')){
       const result=await host.host.call('agents.list',{})
       if(rev!==generation)return
-      active=result.agents.filter(a=>a.state==='working').map(a=>String(a.agent||'').toLowerCase())
+      list=result.agents.map(a=>({id:keyFor(a),session:a.sessionId,agent:String(a.agent||'').toLowerCase(),state:a.state}))
       connected=true
     }
   }catch{if(rev!==generation)return;connected=false}
+  const completed=list.filter(a=>{
+    const before=previous.get(a.id)
+    return a.id&&a.state==='done'&&before&&before.agent===a.agent&&
+      (!a.session||!before.session||before.session===a.session)&&
+      ['working','waiting','blocked'].includes(before.state)&&!failed.has(a.id)
+  })
+  anonymousCompletions(list,completed)
+  previous=new Map(list.filter(a=>a.id).map(a=>[a.id,a]))
+  for(const a of list)if(a.state==='done')failed.delete(a.id)
   for(const p of companions){
-    const who=cfg['agent'+p.i]
-    p.work=who!=='off'&&active.some(v=>who==='all'||v===who||v.startsWith(who+'-')||(who==='antigravity'&&v==='agy'))
+    const who=cfg['agent'+p.i],bound=a=>matches(who,a.agent)
+    p.ask=list.some(a=>bound(a)&&(a.state==='waiting'||a.state==='blocked'))
+    p.work=list.some(a=>bound(a)&&a.state==='working')
+    if(p.ask||p.work||p.rest)p.party=0
+    else if(!paused&&completed.some(bound))p.party=now+2100
+    if(busy(p)){p.next=Math.max(now+1600,p.party+1800);p.wave=0;p.goal=null;p.velocity=p.bob=p.tilt=0}
   }
-  if(event&&event.kind!=='care'&&companions.some(p=>p.work))cancel()
+  if(event&&companions.some(p=>!p.rest&&busy(p)))cancel()
   status()
 }
-let last=0,lastUI=0
-function animate(ts){
-  if(!document.hidden&&ts-last>=31){
-    if(!paused){update(Math.min((ts-last)/1000,.065));paint()}
-    last=ts
-    if(ts-lastUI>220){status();lastUI=ts}
-  }
-  requestAnimationFrame(animate)
+function changed(data){
+  if(document.hidden)return
+  if(data?.workspaceId&&workspace&&data.workspaceId!==workspace)return
+  const key=keyFor(data||{})
+  if(data?.mainAgent?.outcome&&data.mainAgent.outcome!=='success')skipAnonymous=true
+  if(data?.state==='working')skipAnonymous=false
+  if(key&&data.mainAgent?.outcome&&data.mainAgent.outcome!=='success'&&previous.has(key))failed.add(key)
+  else if(key&&(data.state==='working'||data.mainAgent?.outcome==='success'))failed.delete(key)
+  clearTimeout(timer);timer=setTimeout(refresh,100)
 }
+function focusChanged({context}){
+  const next=context?.workspaceId??null
+  if(!next||workspace!==next){
+    workspace=next;resetTracking()
+    if(!document.hidden){status();paint()}
+  }
+  clearTimeout(timer)
+  if(!document.hidden)refresh()
+}
+let last=0,lastUI=0,raf=0
+function animate(ts){
+  raf=0
+  if(document.hidden||paused)return
+  const slow=!event&&!pointer&&companions.every(p=>sleeping(p)||p.rest)
+  if(ts-last>=(slow?95:31)){
+    update(Math.min((ts-last)/1000,slow ? .14 : .065));paint();last=ts
+    if(ts-lastUI>240){status();lastUI=ts}
+  }
+  raf=requestAnimationFrame(animate)
+}
+function resume(){
+  if(!paused&&!document.hidden&&!raf)raf=requestAnimationFrame(animate)
+}
+function visible(){
+  clearInterval(poll);clearTimeout(timer)
+  if(document.hidden){
+    cancelAnimationFrame(raf);raf=0;pointer=null;resetTracking()
+    return
+  }
+  last=performance.now();resume();refresh()
+  if(host)poll=setInterval(refresh,15000)
+}
+
 async function boot(){
   localize();adjustCamera(camera)
   try{host?.on('theme',v=>document.documentElement.classList.toggle('light',v.colorScheme==='light'))}catch{}
@@ -434,9 +554,10 @@ async function boot(){
   }
   loaded=true;$('#loading').hidden=true
   if(cfg.bed.some(Boolean))nextEvent=1600
-  paint();requestAnimationFrame(animate)
-  let timer
-  try{host?.on('agent.status.changed',()=>{clearTimeout(timer);timer=setTimeout(refresh,160)})}catch{}
-  refresh();if(host)setInterval(()=>{if(!document.hidden)refresh()},5500)
+  paint()
+  try{host?.on('agent.status.changed',changed)}catch{}
+  try{host?.on('workspace.changed',focusChanged)}catch{}
+  document.addEventListener('visibilitychange',visible)
+  visible()
 }
 boot().catch(err=>{$('#loading').textContent=t('素材加载失败，请检查插件目录。|Check the plugin assets.');console.error(err)})
